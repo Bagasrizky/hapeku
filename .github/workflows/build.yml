@@ -7,7 +7,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q smartphone-mod-26.2-source.zip
+      - name: Ekstrak ZIP proyek
+        run: |
+          ls -la
+          zip_file="$(ls *.zip | head -n 1)"
+          if [ -z "$zip_file" ]; then echo "Tidak ada file .zip di root repositori"; exit 1; fi
+          echo "Memakai: $zip_file"
+          unzip -q "$zip_file"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
