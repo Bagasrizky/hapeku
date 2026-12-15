@@ -1,0 +1,25 @@
+name: build
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q smartphone-mod-26.2-source.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.5.1
+      - run: gradle build --stacktrace
+        working-directory: smartphone-mod
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smartphone-mod
+          path: |
+            smartphone-mod/build/libs/*.jar
+            !smartphone-mod/build/libs/*-sources.jar
