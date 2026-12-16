@@ -18,7 +18,7 @@ jobs:
           zip_file="$(find . -maxdepth 1 -name '*.zip' -print -quit)"
 
           if [ -z "$zip_file" ]; then
-            echo "Tidak ada file ZIP di root repositori"
+            echo "Tidak ada file .zip di root repositori"
             exit 1
           fi
 
