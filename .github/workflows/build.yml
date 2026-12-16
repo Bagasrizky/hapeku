@@ -15,10 +15,11 @@ jobs:
       - name: Ekstrak ZIP proyek
         run: |
           ls -la
+
           zip_file="$(find . -maxdepth 1 -name '*.zip' -print -quit)"
 
           if [ -z "$zip_file" ]; then
-            echo "Tidak ada file .zip di root repositori"
+            echo "Tidak ada file ZIP di root repositori"
             exit 1
           fi
 
@@ -39,11 +40,26 @@ jobs:
         with:
           gradle-version: 9.5.1
 
-      - name: Build
-        run: gradle build --stacktrace
-        working-directory: smartphone-mod
+      - name: Fix BankLogic import
+        run: |
+          FILE="smartphone-mod/src/main/java/com/smartphonemod/server/BankLogic.java"
+          IMPORT="import com.smartphonemod.net.Net;"
 
-      - uses: actions/upload-artifact@v4
+          if [ ! -f "$FILE" ]; then
+            echo "BankLogic.java tidak ditemukan!"
+            exit 1
+          fi
+
+          if ! grep -qF "$IMPORT" "$FILE"; then
+            sed -i "/^package .*;$/a $IMPORT" "$FILE"
+          fi
+
+      - name: Build
+        working-directory: smartphone-mod
+        run: gradle build --stacktrace
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
         with:
           name: smartphone-mod
           path: |
