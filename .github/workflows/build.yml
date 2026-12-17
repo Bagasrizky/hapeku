@@ -34,19 +34,21 @@ jobs:
 
       - name: Patch Options hide field (CI only)
         run: |
-          # Minecraft 26.2: Options.hideGui / hudHidden sudah tidak ada.
-          # Stub sementara agar compile lolos; zip sumber tidak diubah.
+          # Minecraft 26.2: Options.hideGui / hudHidden tidak ada.
+          # Ganti SEMUA baris yang memakai field itu jadi no-op yang valid.
           find source -name "*.java" -type f -print0 | xargs -0 sed -i \
-            -e 's/mc\.options\.hideGui/false/g' \
-            -e 's/mc\.options\.hudHidden/false/g' \
-            -e 's/options\.hideGui\s*=\s*true/\/\* hide hud stubbed \*\//g' \
-            -e 's/options\.hudHidden\s*=\s*true/\/\* hide hud stubbed \*\//g' \
-            -e 's/options\.hideGui\s*=\s*prevHide/\/\* restore hud stubbed \*\//g' \
-            -e 's/options\.hudHidden\s*=\s*prevHide/\/\* restore hud stubbed \*\//g' \
-            -e 's/prevHide\s*=\s*mc\.options\.hideGui/prevHide = false/g' \
-            -e 's/prevHide\s*=\s*mc\.options\.hudHidden/prevHide = false/g'
+            -e 's/mc\.player == null || mc\.options\.hideGui ||/mc.player == null || false ||/g' \
+            -e 's/mc\.player == null || mc\.options\.hudHidden ||/mc.player == null || false ||/g' \
+            -e 's/prevHide = mc\.options\.hideGui;/prevHide = false;/g' \
+            -e 's/prevHide = mc\.options\.hudHidden;/prevHide = false;/g' \
+            -e 's/mc\.options\.hideGui = true;/\/\* hide hud stubbed \*\//g' \
+            -e 's/mc\.options\.hudHidden = true;/\/\* hide hud stubbed \*\//g' \
+            -e 's/Minecraft\.getInstance()\.options\.hideGui = prevHide;/\/\* restore hud stubbed \*\//g' \
+            -e 's/Minecraft\.getInstance()\.options\.hudHidden = prevHide;/\/\* restore hud stubbed \*\//g' \
+            -e 's/mc\.options\.hideGui = prevHide;/\/\* restore hud stubbed \*\//g' \
+            -e 's/mc\.options\.hudHidden = prevHide;/\/\* restore hud stubbed \*\//g'
           echo "=== After stub ==="
-          grep -rn "hideGui\|hudHidden\|hide hud stubbed\|prevHide = false" source --include="*.java" || true
+          grep -rn "hideGui\|hudHidden\|hide hud stubbed\|prevHide = false\|false ||" source --include="*.java" || true
 
       - name: Build
         run: |
