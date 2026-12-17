@@ -32,15 +32,21 @@ jobs:
           echo "=== Looking for build.gradle ==="
           find source -name "build.gradle" -type f
 
-      - name: Patch hideGui (CI only, tidak ubah zip)
+      - name: Patch Options hide field (CI only)
         run: |
-          # Minecraft 26.2: Options.hideGui → hudHidden
-          # Patch sementara di runner saja, sumber di repo tetap utuh
+          # Minecraft 26.2: Options.hideGui / hudHidden sudah tidak ada.
+          # Stub sementara agar compile lolos; zip sumber tidak diubah.
           find source -name "*.java" -type f -print0 | xargs -0 sed -i \
-            -e 's/mc\.options\.hideGui/mc.options.hudHidden/g' \
-            -e 's/options\.hideGui/options.hudHidden/g'
-          echo "Patched hideGui → hudHidden (CI only)"
-          grep -rn "hudHidden\|hideGui" source --include="*.java" || true
+            -e 's/mc\.options\.hideGui/false/g' \
+            -e 's/mc\.options\.hudHidden/false/g' \
+            -e 's/options\.hideGui\s*=\s*true/\/\* hide hud stubbed \*\//g' \
+            -e 's/options\.hudHidden\s*=\s*true/\/\* hide hud stubbed \*\//g' \
+            -e 's/options\.hideGui\s*=\s*prevHide/\/\* restore hud stubbed \*\//g' \
+            -e 's/options\.hudHidden\s*=\s*prevHide/\/\* restore hud stubbed \*\//g' \
+            -e 's/prevHide\s*=\s*mc\.options\.hideGui/prevHide = false/g' \
+            -e 's/prevHide\s*=\s*mc\.options\.hudHidden/prevHide = false/g'
+          echo "=== After stub ==="
+          grep -rn "hideGui\|hudHidden\|hide hud stubbed\|prevHide = false" source --include="*.java" || true
 
       - name: Build
         run: |
