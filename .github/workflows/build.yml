@@ -2,8 +2,8 @@
 name: Build
 
 on:
-  workflow_dispatch:
   push:
+  workflow_dispatch:
 
 jobs:
   build:
@@ -17,16 +17,12 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Extract source
-        run: |
-          mkdir source
-          unzip -q *.zip -d source
+      - name: Extract
+        run: unzip -q "*.zip" -d source
 
       - name: Build
-        working-directory: source
         run: |
+          cd "$(dirname "$(find source -name gradlew -type f | head -1)")"
           chmod +x gradlew
           ./gradlew build --no-daemon
 
@@ -34,3 +30,4 @@ jobs:
         with:
           name: MySmartPhone
           path: source/**/build/libs/*.jar
+          if-no-files-found: error
