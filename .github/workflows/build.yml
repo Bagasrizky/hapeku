@@ -1,31 +1,35 @@
+
 name: build
+
 on:
-  workflow_dispatch:
   push:
+  workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - name: Ekstrak ZIP proyek
-        run: |
-          ls -la
-          zip_file="$(ls *.zip | head -n 1)"
-          if [ -z "$zip_file" ]; then echo "Tidak ada file .zip di root repositori"; exit 1; fi
-          echo "Memakai: $zip_file"
-          unzip -q "$zip_file"
-      - uses: actions/setup-java@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 9.5.1
-      - run: gradle build --stacktrace
-        working-directory: smartphone-mod
-      - uses: actions/upload-artifact@v4
+          gradle-version: '9.5.1'
+
+      - name: Build mod
+        run: gradle build --stacktrace
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
           name: smartphone-mod
-          path: |
-            smartphone-mod/build/libs/*.jar
-            !smartphone-mod/build/libs/*-sources.jar
+          path: build/libs/*.jar
+          if-no-files-found: error
