@@ -4,26 +4,24 @@ on:
   push:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v5   # v4 sudah deprecated
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 25
+          java-version: '25'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 9.5.1
+          gradle-version: '9.5.1'
 
       - name: Extract source
         run: |
@@ -34,6 +32,16 @@ jobs:
           echo "=== Looking for build.gradle ==="
           find source -name "build.gradle" -type f
 
+      - name: Patch hideGui (CI only, tidak ubah zip)
+        run: |
+          # Minecraft 26.2: Options.hideGui → hudHidden
+          # Patch sementara di runner saja, sumber di repo tetap utuh
+          find source -name "*.java" -type f -print0 | xargs -0 sed -i \
+            -e 's/mc\.options\.hideGui/mc.options.hudHidden/g' \
+            -e 's/options\.hideGui/options.hudHidden/g'
+          echo "Patched hideGui → hudHidden (CI only)"
+          grep -rn "hudHidden\|hideGui" source --include="*.java" || true
+
       - name: Build
         run: |
           PROJECT_DIR=$(find source -name "build.gradle" -type f | head -1 | xargs dirname)
@@ -42,18 +50,9 @@ jobs:
             exit 1
           fi
           echo "Building in: $PROJECT_DIR"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           cd "$PROJECT_DIR"
           gradle build --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-build.log
           exit ${PIPESTATUS[0]}
-
-      - name: Upload mod jar
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: smartphone-mod-jar
-          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
-          if-no-files-found: error
 
       - name: Upload build log on failure
         if: failure()
@@ -62,3 +61,11 @@ jobs:
           name: gradle-build-log
           path: /tmp/gradle-build.log
           if-no-files-found: ignore
+
+      - name: Upload artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MySmartPhone
+          path: source/**/build/libs/*.jar
+          if-no-files-found: error
