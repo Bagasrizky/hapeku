@@ -1,95 +1,31 @@
-
 name: build
-
 on:
   workflow_dispatch:
   push:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Ekstrak ZIP proyek
         run: |
           ls -la
-
-          zip_file="$(find . -maxdepth 1 -name '*.zip' -print -quit)"
-
-          if [ -z "$zip_file" ]; then
-            echo "Tidak ada file ZIP di root repositori"
-            exit 1
-          fi
-
+          zip_file="$(ls *.zip | head -n 1)"
+          if [ -z "$zip_file" ]; then echo "Tidak ada file .zip di root repositori"; exit 1; fi
           echo "Memakai: $zip_file"
-          unzip -oq "$zip_file"
-
-          if [ ! -f "smartphone-mod/build.gradle" ]; then
-            echo "build.gradle tidak ditemukan!"
-            exit 1
-          fi
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+          unzip -q "$zip_file"
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.5.1'
-
-      - name: Perbaiki BankLogic
+          gradle-version: 9.5.1
+      - run: gradle build --stacktrace
         working-directory: smartphone-mod
-        run: |
-          FILE="src/main/java/com/smartphonemod/server/BankLogic.java"
-          IMPORT="import com.smartphonemod.net.Net;"
-
-          if [ ! -f "$FILE" ]; then
-            echo "BankLogic.java tidak ditemukan!"
-            exit 1
-          fi
-
-          if ! grep -qF "$IMPORT" "$FILE"; then
-            sed -i "/^package .*;$/a $IMPORT" "$FILE"
-          fi
-
-      - name: Perbaiki CameraApp
-        working-directory: smartphone-mod
-        run: |
-          FILE="src/client/java/com/smartphonemod/client/app/CameraApp.java"
-
-          if [ ! -f "$FILE" ]; then
-            echo "CameraApp.java tidak ditemukan!"
-            exit 1
-          fi
-
-          sed -i \
-            -e '/mc\.options\.hideGui/d' \
-            -e '/Minecraft\.getInstance()\.options\.hideGui/d' \
-            "$FILE"
-
-          echo "Pemeriksaan hideGui:"
-          if grep -n 'hideGui' "$FILE"; then
-            echo "Masih ditemukan referensi hideGui."
-            exit 1
-          else
-            echo "Referensi hideGui sudah dibersihkan."
-          fi
-
-      - name: Build
-        working-directory: smartphone-mod
-        run: gradle build --stacktrace
-
-      - name: Upload JAR
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: smartphone-mod
           path: |
             smartphone-mod/build/libs/*.jar
             !smartphone-mod/build/libs/*-sources.jar
-          if-no-files-found: error
