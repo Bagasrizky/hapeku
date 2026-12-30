@@ -357,7 +357,7 @@ public class SettingsApp implements PhoneApp {
             }
         } else if (page.equals("about")) {
             int y = c.y + 8;
-            for (String s : Draw.wrap(f, "MySmapho 0.6.0\nMinecraft Java 26.2 - Fabric\n" + Lang.t("Each player's data is stored in the world: smartphone_mod/players/<uuid>.json"), c.w - 12)) {
+            for (String s : Draw.wrap(f, "MySmapho 0.6.1\nMinecraft Java 26.2 - Fabric\n" + Lang.t("Each player's data is stored in the world: smartphone_mod/players/<uuid>.json"), c.w - 12)) {
                 Draw.text(g, f, s, c.x + 6, y, t.text);
                 y += 10;
             }

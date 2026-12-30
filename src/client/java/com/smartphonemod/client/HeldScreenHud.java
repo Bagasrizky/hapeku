@@ -42,7 +42,7 @@ public final class HeldScreenHud {
         double f = 0.5 / Math.tan(Math.toRadians(FOV / 2));            // satuan: tinggi layar
         double cx = -0.56 - TX / 16.0, cy = -0.52 + TY / 16.0, cz = -0.72 + TZ / 16.0;   // pusat model di ruang kamera
         double d = -(cz + 1.0 * S / 16.0);                            // permukaan layar sedikit lebih dekat dari pusat
-        double hw = 4.0 * S / 16.0, hh = 7.0 * S / 16.0;               // setengah lebar/tinggi layar pada model
+        double hw = 5.75 * S / 16.0, hh = 9.3 * S / 16.0;               // setengah lebar/tinggi layar pada model
         return new int[]{
                 (int) Math.round(sw / 2.0 + f * sh * (cx - hw) / d), (int) Math.round(sh / 2.0 - f * sh * (cy + hh) / d),
                 (int) Math.round(sw / 2.0 + f * sh * (cx + hw) / d), (int) Math.round(sh / 2.0 - f * sh * (cy - hh) / d)};

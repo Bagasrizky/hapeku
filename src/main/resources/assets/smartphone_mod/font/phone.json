@@ -2,7 +2,7 @@
  "providers": [
   {
    "type": "ttf",
-   "file": "smartphone_mod:phone.otf",
+   "file": "smartphone_mod:phone.ttf",
    "shift": [
     0,
     0

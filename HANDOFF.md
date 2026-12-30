@@ -108,3 +108,5 @@ upload `smartphone-mod/build/libs/*.jar` (kecuali `-sources`).
 Bagian 6 sudah ditulis seluruhnya di branch `mysmapho-0.6.0`; build GitHub Actions lolos. Belum diuji di dalam game.
 Sumber kini ada langsung di root repo (tanpa ZIP). Yang perlu dicek di game: posisi overlay layar di model, transform tangan,
 ukuran font, pratinjau toko, dialog berkas, dan senter.
+
+0.6.1: model diganti (badan 13x20x2), font TTF (tools/build_font.py; CFF tidak didukung Minecraft), layar kunci baru (tools/build_lock.py).

@@ -71,13 +71,13 @@ for cid, base, _ in COLORS:
         img.save(os.path.join(TEX_PHONE, f"{name}_{cid}.png"))
 
 # original model: screen = +X face, back (camera) = -X, width along Z, height along Y.
-# Rotate -90deg about Y so the screen faces +Z (south) and centre on (8,8,8):  x' = 8.5 - z ; y' = y - 1.5 ; z' = x + 8
+# Rotate -90deg about Y so the screen faces +Z (south) and centre on (8,8,8):  x' = 7.5 - z ; y' = y - 12 ; z' = x + 8
 FACE_MAP = {"north": "east", "east": "south", "south": "west", "west": "north", "up": "up", "down": "down"}
 FACE_ROT = {"up": 90, "down": 270}
 
 
 def tx(x, y, z):
-    return (8.5 - z, y - 1.5, x + 8.0)
+    return (7.5 - z, y - 12.0, x + 8.0)
 
 
 def build_cube(name, frm, to, faces, tex_for):
@@ -100,7 +100,7 @@ def build_cube(name, frm, to, faces, tex_for):
 
 
 DISPLAY = {
-    "gui": {"rotation": [12, 155, 0], "translation": [0, 0, 0], "scale": [0.95, 0.95, 0.95]},
+    "gui": {"rotation": [12, 155, 0], "translation": [0, 0, 0], "scale": [0.72, 0.72, 0.72]},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.55, 0.55, 0.55]},
     "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
     "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 2, 1], "scale": [0.55, 0.55, 0.55]},
@@ -129,6 +129,13 @@ CAM_DEF = {   # ORIGINAL coordinates: plate (y0,y1,z0,z1) + lenses (y0,y1,z0,z1)
     "quad": ((12, 16, -3, 1), [(14.3, 15.7, -2.6, -1.2), (14.3, 15.7, -0.8, 0.6), (12.3, 13.7, -2.6, -1.2), (12.3, 13.7, -0.8, 0.6)]),
     "bar": ((13.6, 15.8, -3.5, 4.5), [(14.0, 15.4, -2.2, -0.8), (14.0, 15.4, -0.2, 1.2), (14.0, 15.4, 1.8, 3.2)]),
 }
+
+
+def fit(y0, y1, z0, z1):
+    return (29 - (16 - y0) * 1.5, 29 - (16 - y1) * 1.5, -6 + (z0 + 3) * 1.5, -6 + (z1 + 3) * 1.5)
+
+
+CAM_DEF = {k: None if v is None else (fit(*v[0]), [fit(*l) for l in v[1]]) for k, v in CAM_DEF.items()}
 lens_proto = by_name["cam"][0]
 
 
@@ -215,13 +222,13 @@ def back_preview(cid, cam):
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, back.width - 1, back.height - 1), radius=14, fill=255)
     img.paste(back, (0, 0), mask)
     d = ImageDraw.Draw(img)
-    ux, uy = back.width / 9.0, back.height / 15.0
+    ux, uy = back.width / 13.0, back.height / 20.0
 
     def rect(z0, z1, y0, y1):
-        return ((z0 + 4) * ux, (17 - y1) * uy, (z1 + 4) * ux, (17 - y0) * uy)
+        return ((z0 + 7) * ux, (30 - y1) * uy, (z1 + 7) * ux, (30 - y0) * uy)
 
     if CAM_DEF[cam] is None:
-        plate, lenses = (12, 16, -3, 1), [(14, 15.5, -2.5, -1), (12.4, 13.9, -2.5, -1), (13, 14.5, -0.7, 0.8)]
+        plate, lenses = (23, 29, -6, 0), [(26, 28.5, -5.5, -3), (23.4, 25.9, -5.5, -3), (24, 26.5, -2.7, -0.2)]
     else:
         plate, lenses = CAM_DEF[cam]
     y0, y1, z0, z1 = plate

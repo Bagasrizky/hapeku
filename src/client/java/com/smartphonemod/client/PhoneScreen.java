@@ -181,9 +181,10 @@ public class PhoneScreen extends Screen {
         widgets.clear();
         navWidgets.clear();
         ctx.x = sx;
-        ctx.y = sy + STATUS_H;
+        boolean full = appId.equals("lock"); // layar kunci memakai seluruh layar
+        ctx.y = full ? sy : sy + STATUS_H;
         ctx.w = sw;
-        ctx.h = sh - STATUS_H - NAV_H;
+        ctx.h = full ? sh : sh - STATUS_H - NAV_H;
         wasDead = dead();
         if (!wasDead && app != null) app.init(ctx);
         int ny = sy + sh - NAV_H;
@@ -368,14 +369,20 @@ public class PhoneScreen extends Screen {
             if (y1 <= y0) y1 = y0 + 1;
             if (!fromLock) g.fill(x0, y0, x1, y1, th.bg);
         }
+        if (lock) {
+            y0 = sy;
+            y1 = sy + sh;
+        }
         g.enableScissor(x0, y0, x1, y1);
         if (app != null) app.render(ctx, g, mx, my);
         for (AbstractWidget w : widgets) w.extractRenderState(g, mx, my, dt);
         g.disableScissor();
         if (tp < 1f && fade) g.fill(sx, cy0, sx + sw, cy1, ((int) (0xAA * (1f - e))) << 24 | (th.bg & 0xFFFFFF));
 
-        drawStatus(g, th, home || cam || lock, f);
-        drawNav(g, th, navBg, (home || cam || lock) ? 0xFFFFFFFF : th.text);
+        if (!lock) {
+            drawStatus(g, th, home || cam, f);
+            drawNav(g, th, navBg, (home || cam) ? 0xFFFFFFFF : th.text);
+        }
         for (AbstractWidget w : navWidgets) w.extractRenderState(g, mx, my, dt);
     }
 

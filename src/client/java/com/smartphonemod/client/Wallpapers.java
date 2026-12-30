@@ -1,5 +1,6 @@
 package com.smartphonemod.client;
 
+import com.smartphonemod.ModItems;
 import com.smartphonemod.client.compat.Images;
 import com.smartphonemod.client.compat.PhotoTextures;
 import com.smartphonemod.client.ui.Draw;
@@ -26,6 +27,8 @@ public final class Wallpapers {
         if (t != null) {
             Draw.photo(g, t.id(), t.w(), t.h(), x, y, w, h, true);
             g.fill(x, y, x + w, y + h, 0x30000000);
+        } else if (lock && st.wallpaperLock == 6) {
+            Draw.photo(g, ModItems.id("textures/gui/lock/wallpaper.png"), 540, 912, x, y, w, h, true);
         } else {
             int[] c = PhoneSettings.WALLPAPERS[lock ? st.wallpaperLock : st.wallpaper];
             g.fillGradient(x, y, x + w, y + h, Draw.argb(c[0]), Draw.argb(c[1]));

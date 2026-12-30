@@ -11,6 +11,11 @@ import com.smartphonemod.client.ui.SecretInput;
 import com.smartphonemod.client.ui.Theme;
 import com.smartphonemod.data.LockUtil;
 import com.smartphonemod.data.PhoneSettings;
+import com.smartphonemod.ModItems;
+import com.smartphonemod.client.ui.Ui;
+import com.smartphonemod.client.ui.UiFont;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.network.chat.Component;
@@ -28,12 +33,13 @@ public class LockApp implements PhoneApp {
     private SecretInput input;
     private boolean pendingUnlock;
 
+    /** Area geser transparan; tampilannya (panah, teks, garis) digambar di sini. */
     private static final class UnlockSlider extends AbstractSliderButton {
         private final Runnable onUnlock;
         private boolean done;
 
-        UnlockSlider(int x, int y, int w, int h, String label, Runnable onUnlock) {
-            super(x, y, w, h, Component.literal(label), 0.0);
+        UnlockSlider(int x, int y, int w, int h, Runnable onUnlock) {
+            super(x, y, w, h, Component.empty(), 0.0);
             this.onUnlock = onUnlock;
         }
 
@@ -42,11 +48,26 @@ public class LockApp implements PhoneApp {
 
         @Override
         protected void applyValue() {
-            if (!done && this.value >= 0.97) {
+            if (!done && this.value >= 0.9) {
                 done = true;
                 onUnlock.run();
             }
         }
+
+        @Override
+        public void extractWidgetRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
+            var f = Minecraft.getInstance().font;
+            int x = getX(), y = getY(), w = getWidth();
+            int lineX = x + w * 14 / 100, lineW = w * 72 / 100;
+            Draw.shadow(g, f, Lang.t("Swipe to unlock"), x + (w - Draw.width(f, Lang.t("Swipe to unlock"))) / 2 + 5, y + 4, 0xFFFFFFFF);
+            icon(g, "chevron", x + w * 8 / 100 + (int) (this.value * w * 0.7), y + 3, 11);
+            g.fill(lineX, y + 17, lineX + lineW, y + 18, 0x55FFFFFF);
+            g.fill(lineX, y + 17, lineX + (int) (lineW * this.value), y + 18, 0xFFFFFFFF);
+        }
+    }
+
+    private static void icon(GuiGraphicsExtractor g, String name, int x, int y, int s) {
+        g.blit(RenderPipelines.GUI_TEXTURED, ModItems.id("textures/gui/lock/" + name + ".png"), x, y, 0, 0, s, s, 64, 64, 64, 64);
     }
 
     private boolean locked() {
@@ -56,10 +77,13 @@ public class LockApp implements PhoneApp {
     @Override
     public void init(PhoneContext c) {
         PhoneSettings st = c.profile().settings;
-        int x = c.x + 6, w = c.w - 12, y = c.y + 92;
+        int x = c.x + 6, w = c.w - 12, y = c.y + Math.min(122, c.h * 38 / 100);
         if (locked()) return;
         if (st.lockType.equals("swipe")) {
-            c.add(new UnlockSlider(x, c.y + c.h - 30, w, 18, Lang.t("Slide to unlock"), () -> pendingUnlock = true));
+            c.add(new UnlockSlider(x, c.y + c.h * 84 / 100 - 8, w, 20, () -> pendingUnlock = true));
+            int fp = Math.max(18, c.w * 12 / 100);
+            c.add(Ui.hit(c.x + (c.w - fp) / 2, c.y + c.h * 93 / 100 - fp / 2, fp, fp, () -> pendingUnlock = true,
+                    (bt, g, hov) -> icon(g, "fingerprint", bt.getX(), bt.getY(), bt.getWidth())));
             return;
         }
         if (input == null) input = new SecretInput(st.lockType, secret -> {
@@ -93,26 +117,42 @@ public class LockApp implements PhoneApp {
     public void render(PhoneContext c, GuiGraphicsExtractor g, int mx, int my) {
         Theme t = c.theme();
         var f = c.font();
-        int cx = c.x + c.w / 2;
-        String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
-        Draw.bigText(g, time, cx - Draw.bigWidth(time, 5) / 2, c.y + 12, 5, 0xFFFFFFFF);
-        String date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag(Lang.current())));
-        Draw.ctext(g, f, Draw.fit(f, date, c.w - 8), cx, c.y + 46, 0xFFFFFFFF);
-        // dua notifikasi terbaru
-        int ny = c.y + 58, shown = 0;
         PhoneSettings st = c.profile().settings;
+        int cx = c.x + c.w / 2;
+        int lockSize = Math.max(14, c.w / 10);
+        icon(g, "padlock", cx - lockSize / 2, c.y + c.h * 156 / 1000 - lockSize / 2, lockSize);
+
+        // jam besar: font 36 px diskalakan agar selebar 65% layar (garis dasar font Minecraft = y + 7)
+        Component clock = UiFont.clock(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
+        float scale = c.w * 0.65f / Math.max(1, f.width(clock));
+        float bottom = c.y + c.h * 0.312f;
+        g.pose().pushMatrix();
+        g.pose().translate(cx - f.width(clock) * scale / 2f, bottom - 7 * scale);
+        g.pose().scale(scale, scale);
+        g.text(f, clock, 0, 0, 0xFFFFFFFF, false);
+        g.pose().popMatrix();
+
+        String date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag(Lang.current())));
+        Component bold = UiFont.comp(Draw.fit(f, date, c.w - 16), true);
+        int dateY = c.y + c.h * 345 / 1000 - 4;
+        g.text(f, bold, cx - f.width(bold) / 2, dateY, 0xFFFFFFFF, true);
+
+        if (locked()) {
+            long left = (lockedUntil - System.currentTimeMillis()) / 1000 + 1;
+            Draw.ctext(g, f, Lang.t("Too many attempts. Try again in ") + left + " s", cx, dateY + 24, 0xFFEF4444);
+            return;
+        }
+        if (input != null) {
+            input.render(c, g);
+            return;
+        }
+        // dua notifikasi terbaru
+        int ny = dateY + 18, shown = 0;
         for (int i = NotificationHud.HISTORY.size() - 1; i >= 0 && shown < 2; i--, shown++) {
             NotificationHud.Note n = NotificationHud.HISTORY.get(i);
             Draw.rrect(g, c.x + 6, ny + shown * 15, c.w - 12, 14, 4, t.surface);
             AppIcons.draw(g, n.app.equals("system") ? "settings" : n.app, c.x + 8, ny + shown * 15 + 2, 10, st);
             Draw.text(g, f, Draw.fit(f, n.title + ": " + n.text, c.w - 32), c.x + 22, ny + shown * 15 + 3, t.text);
         }
-        if (locked()) {
-            long left = (lockedUntil - System.currentTimeMillis()) / 1000 + 1;
-            Draw.ctext(g, f, Lang.t("Too many attempts. Try again in ") + left + " s", cx, c.y + 110, 0xFFEF4444);
-            return;
-        }
-        if (input != null) input.render(c, g);
-        if (st.lockType.equals("swipe")) Draw.ctext(g, f, Lang.t("Swipe to open"), cx, c.y + c.h - 44, 0xFFFFFFFF);
     }
 }
