@@ -112,8 +112,8 @@ public class BrowserApp implements PhoneApp {
                 l.add(new Line('p', Lang.t("Name: ") + prof.settings.deviceName, ""));
                 l.add(new Line('p', Lang.t("Number: ") + prof.number, ""));
                 l.add(new Line('p', Lang.t("Battery: ") + com.smartphonemod.client.DeviceBattery.label(), ""));
-                l.add(new Line('p', Lang.t("Material: ") + prof.look.material + Lang.t(", frame ") + prof.look.frameShape, ""));
-                l.add(new Line('p', Lang.t("Camera: ") + prof.look.cameraDesign + Lang.t(", case ") + prof.look.caseStyle, ""));
+                l.add(new Line('p', Lang.t("Color") + ": " + prof.look.color, ""));
+                l.add(new Line('p', Lang.t("Camera") + ": " + prof.look.camera, ""));
                 l.add(new Line('p', Lang.t("Theme: ") + (prof.settings.darkTheme ? "gelap" : "terang"), ""));
             }
             case "sm://help" -> {

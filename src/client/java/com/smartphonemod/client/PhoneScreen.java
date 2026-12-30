@@ -17,7 +17,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import java.nio.file.Path;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -42,12 +41,10 @@ public class PhoneScreen extends Screen {
 
     private int px, py, pw, ph, sx, sy, sw, sh;
     private long openedAt, closingAt, transStart;
-    private boolean closing, fade, wasDead;
+    private boolean closing, fade, wasDead, fromLock;
     private int[] transFrom;
     private boolean unlocked;
     private static long keepUnlockedUntil;
-    private String wpName = "";
-    private Path wpPath;
 
     public PhoneScreen(String start) {
         super(Component.literal("Smartphone"));
@@ -101,7 +98,9 @@ public class PhoneScreen extends Screen {
 
     public void unlock() {
         unlocked = true;
-        openApp("home", null);
+        boolean wasLock = appId.equals("lock");
+        openApp("home", wasLock ? new int[]{sx, sy + sh - NAV_H - 8, sw, 8} : null);
+        fromLock = wasLock;
     }
 
     public static void showCall() {
@@ -132,6 +131,7 @@ public class PhoneScreen extends Screen {
             case "panel" -> new PanelApp();
             case "lock" -> new LockApp();
             case "social" -> new SocialApp();
+            case "store" -> new StoreApp();
             case "games" -> new GamesApp();
             case "chatgjls" -> new ChatApp();
             default -> new HomeApp();
@@ -237,6 +237,7 @@ public class PhoneScreen extends Screen {
         app = createApp(id);
         transStart = System.currentTimeMillis();
         transFrom = originRect;
+        fromLock = false;
         fade = originRect == null;
         rebuild();
     }
@@ -316,10 +317,9 @@ public class PhoneScreen extends Screen {
     private void bodyFull(GuiGraphicsExtractor g) {
         PhoneLook l = ClientState.profile.look;
         Draw.rrect(g, px - 1, py - 1, pw + 2, ph + 2, 15, 0x66000000);
-        if (!l.caseStyle.equals("none")) Draw.rrect(g, px - 2, py - 2, pw + 4, ph + 4, 15, Draw.argb(l.caseColor));
-        Draw.rrect(g, px, py, pw, ph, 13, Draw.argb(l.frameColor));
+        Draw.rrect(g, px, py, pw, ph, 13, Draw.argb(l.rgb()));
         Draw.rrect(g, px + 2, py + 2, pw - 4, ph - 4, 11, 0xFF05060A);
-        int btn = Draw.argb(l.buttonColor);
+        int btn = Draw.shade(l.rgb(), -0.15f);
         g.fill(px + pw, py + ph / 4, px + pw + 2, py + ph / 4 + 16, btn);
         g.fill(px + pw, py + ph / 4 + 22, px + pw + 2, py + ph / 4 + 32, btn);
     }
@@ -336,8 +336,16 @@ public class PhoneScreen extends Screen {
             return;
         }
         int navBg;
-        if (home) {
-            drawWallpaper(g);
+        boolean lock = appId.equals("lock");
+        if (home && fromLock && now - transStart < TRANS_MS) {
+            Wallpapers.draw(g, true, sx, sy, sw, sh);
+            int top = (int) ((sy + sh - NAV_H - 8) + (sy - (sy + sh - NAV_H - 8)) * ease((now - transStart) / (float) TRANS_MS));
+            g.enableScissor(sx, top, sx + sw, sy + sh);
+            Wallpapers.draw(g, false, sx, sy, sw, sh);
+            g.disableScissor();
+            navBg = 0;
+        } else if (home || lock) {
+            Wallpapers.draw(g, lock, sx, sy, sw, sh);
             navBg = 0;
         } else if (cam) {
             g.fill(sx, sy, sx + sw, cy0, 0xFF000000);
@@ -358,7 +366,7 @@ public class PhoneScreen extends Screen {
             y1 = (int) ((transFrom[1] + transFrom[3]) + (cy1 - (transFrom[1] + transFrom[3])) * e);
             if (x1 <= x0) x1 = x0 + 1;
             if (y1 <= y0) y1 = y0 + 1;
-            g.fill(x0, y0, x1, y1, th.bg);
+            if (!fromLock) g.fill(x0, y0, x1, y1, th.bg);
         }
         g.enableScissor(x0, y0, x1, y1);
         if (app != null) app.render(ctx, g, mx, my);
@@ -366,30 +374,9 @@ public class PhoneScreen extends Screen {
         g.disableScissor();
         if (tp < 1f && fade) g.fill(sx, cy0, sx + sw, cy1, ((int) (0xAA * (1f - e))) << 24 | (th.bg & 0xFFFFFF));
 
-        drawStatus(g, th, home || cam, f);
-        drawNav(g, th, navBg, (home || cam) ? 0xFFFFFFFF : th.text);
+        drawStatus(g, th, home || cam || lock, f);
+        drawNav(g, th, navBg, (home || cam || lock) ? 0xFFFFFFFF : th.text);
         for (AbstractWidget w : navWidgets) w.extractRenderState(g, mx, my, dt);
-    }
-
-    private void drawWallpaper(GuiGraphicsExtractor g) {
-        PhoneSettings st = ClientState.profile.settings;
-        PhotoTextures.Tex t = null;
-        if (!st.wallpaperPhoto.isEmpty()) {
-            if (!st.wallpaperPhoto.equals(wpName)) {
-                wpName = st.wallpaperPhoto;
-                wpPath = PhotoTextures.resolve(wpName);
-            }
-            t = PhotoTextures.get(wpPath, 512);
-        } else {
-            wpName = "";
-        }
-        if (t != null) {
-            Draw.photo(g, t.id(), t.w(), t.h(), sx, sy, sw, sh, true);
-            g.fill(sx, sy, sx + sw, sy + sh, 0x30000000);
-        } else {
-            int[] w = PhoneSettings.WALLPAPERS[st.wallpaper];
-            g.fillGradient(sx, sy, sx + sw, sy + sh, Draw.argb(w[0]), Draw.argb(w[1]));
-        }
     }
 
     private void drawStatus(GuiGraphicsExtractor g, Theme th, boolean overWallpaper, Font f) {
@@ -412,7 +399,7 @@ public class PhoneScreen extends Screen {
         g.fill(bx + 1, by + 1, bx + 1 + Math.max(0, Math.round(12 * bat / 100f)), by + 6, bcol);
         g.fill(bx + 14, by + 2, bx + 16, by + 5, fg);
         Draw.rtext(g, f, DeviceBattery.label(), bx - 3, sy + 2, fg);
-        int signalX = bx - 3 - f.width(DeviceBattery.label()) - 12;
+        int signalX = bx - 3 - com.smartphonemod.client.ui.Draw.width(f, DeviceBattery.label()) - 12;
         for (int i = 0; i < 4; i++) g.fill(signalX + i * 3, by + 6 - (i + 1) * 2 + 1, signalX + i * 3 + 2, by + 7, fg);
     }
 

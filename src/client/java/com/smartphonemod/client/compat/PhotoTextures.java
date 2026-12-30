@@ -37,29 +37,35 @@ public final class PhotoTextures {
         return screenshotsDir().resolve("smartphone");
     }
 
-    /** Daftar PNG terbaru dulu. */
+    /** Gambar terbaru dulu. */
     public static List<Path> list(boolean all) {
         List<Path> out = new ArrayList<>();
-        try {
-            if (Files.isDirectory(photosDir())) try (Stream<Path> s = Files.list(photosDir())) {
-                s.filter(p -> p.getFileName().toString().endsWith(".png")).forEach(out::add);
-            }
-            if (all && Files.isDirectory(screenshotsDir())) try (Stream<Path> s = Files.list(screenshotsDir())) {
-                s.filter(p -> p.getFileName().toString().endsWith(".png")).forEach(out::add);
-            }
-        } catch (Exception e) {
-            SmartphoneMod.LOGGER.warn("Gagal membaca folder foto", e);
+        add(out, photosDir());
+        if (all) {
+            add(out, screenshotsDir());
+            add(out, Images.importDir());
+            add(out, Images.wallpaperDir());
         }
         out.sort((a, b) -> Long.compare(b.toFile().lastModified(), a.toFile().lastModified()));
         return out;
     }
 
+    private static void add(List<Path> out, Path dir) {
+        if (!Files.isDirectory(dir)) return;
+        try (Stream<Path> s = Files.list(dir)) {
+            s.filter(Images::isImage).forEach(out::add);
+        } catch (Exception e) {
+            SmartphoneMod.LOGGER.warn("Gagal membaca folder foto", e);
+        }
+    }
+
     public static Path resolve(String name) {
         if (name == null || name.isEmpty()) return null;
-        Path a = photosDir().resolve(name);
-        if (Files.exists(a)) return a;
-        Path b = screenshotsDir().resolve(name);
-        return Files.exists(b) ? b : null;
+        for (Path d : List.of(Images.wallpaperDir(), photosDir(), screenshotsDir(), Images.importDir())) {
+            Path p = d.resolve(name);
+            if (Files.exists(p)) return p;
+        }
+        return null;
     }
 
     public static Tex get(Path file, int maxW) {
@@ -68,7 +74,7 @@ public final class PhotoTextures {
         Tex t = CACHE.get(key);
         if (t != null) return t;
         if (FAILED.contains(key)) return null;
-        try (InputStream in = Files.newInputStream(file)) {
+        try (InputStream in = Images.png(file)) {
             NativeImage src = NativeImage.read(in);
             NativeImage use = src;
             if (src.getWidth() > maxW) {

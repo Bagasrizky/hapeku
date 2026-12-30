@@ -20,7 +20,7 @@ public final class LookApplier {
     private LookApplier() {}
 
     public static CustomModelData build(PhoneProfile p) {
-        return new CustomModelData(List.<Float>of(), List.<Boolean>of(), p.look.strings(), p.look.colors());
+        return new CustomModelData(List.<Float>of(), List.of(p.settings.flashlight), p.look.strings(), List.<Integer>of());
     }
 
     public static boolean hasPhone(ServerPlayer player) {

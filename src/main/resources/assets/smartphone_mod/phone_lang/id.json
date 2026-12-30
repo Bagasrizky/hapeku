@@ -85,7 +85,7 @@
  "No voice: the server has not": "Tanpa suara: server belum",
  "installed Simple Voice Chat": "memasang Simple Voice Chat",
  "PHOTO": "FOTO",
- "Camera": "Kamera",
+ "Camera": "Camera",
  "Photo saved: ": "Foto disimpan: ",
  "Could not take the photo (see log)": "Gagal mengambil foto (lihat log)",
  "Ask ChatGJLS...": "Tanya ChatGJLS...",
@@ -333,5 +333,18 @@
  "Could not read the photo folder": "Gagal membaca folder foto",
  "This is your device's real battery.": "Ini baterai asli perangkatmu.",
  "Charging": "Sedang diisi",
- "Press R to take out your phone, press R again to use it. Back is <, the circle is Home. On Home, tap Edit then pick two icons to swap them.": "Tekan R untuk mengeluarkan HP, tekan R lagi untuk memakainya. Kembali: <, lingkaran: Home. Di Home, ketuk Edit lalu pilih dua ikon untuk menukarnya."
+ "Press R to take out your phone, press R again to use it. Back is <, the circle is Home. On Home, tap Edit then pick two icons to swap them.": "Tekan R untuk mengeluarkan HP, tekan R lagi untuk memakainya. Kembali: <, lingkaran: Home. Di Home, ketuk Edit lalu pilih dua ikon untuk menukarnya.",
+ "Store: colors and camera": "Toko: warna dan kamera",
+ "Apply": "Pakai",
+ "Buy": "Beli",
+ "In use": "Dipakai",
+ "Owned": "Sudah dimiliki",
+ "Balance": "Saldo",
+ "Purchased": "Berhasil dibeli",
+ "Lock": "Kunci",
+ "Both": "Keduanya",
+ "Import": "Impor",
+ "Choose from device": "Pilih dari perangkat",
+ "Copy images to the folder mysmapho/import": "Salin gambar ke folder mysmapho/import",
+ "Could not use that image": "Gambar itu tidak bisa dipakai"
 }

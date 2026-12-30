@@ -4,93 +4,43 @@ import com.smartphonemod.client.Lang;
 import com.smartphonemod.client.ClientState;
 import com.smartphonemod.client.PhoneApp;
 import com.smartphonemod.client.PhoneContext;
-import com.smartphonemod.client.compat.PhotoTextures;
+import com.smartphonemod.client.Wallpapers;
+import com.smartphonemod.client.compat.Images;
 import com.smartphonemod.client.compat.SoundCompat;
-import com.smartphonemod.client.ui.ColorPicker;
 import com.smartphonemod.client.ui.Draw;
-import com.smartphonemod.client.ui.PhonePreview;
 import com.smartphonemod.client.ui.SecretInput;
 import com.smartphonemod.data.LockUtil;
 import com.google.gson.JsonObject;
 import com.smartphonemod.client.ui.Theme;
 import com.smartphonemod.client.ui.Ui;
 import com.smartphonemod.data.Json;
-import com.smartphonemod.data.PhoneLook;
 import com.smartphonemod.data.PhoneSettings;
 import com.smartphonemod.data.Regions;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Settings: Tampilan fisik (warna RGB/HEX + preset, material, bentuk frame, kamera, aksen, casing),
- * Layar (tema, wallpaper), Ikon (bentuk & warna), Suara (nada notifikasi), Perangkat (nama), Baterai.
- * Perubahan tampilan fisik dikirim ke server -> diterapkan ke model 3D item (custom_model_data).
- */
+/** Settings: toko tampilan, layar & wallpaper, suara, perangkat, baterai. */
 public class SettingsApp implements PhoneApp {
-    private static final String[] COLOR_NAMES = {"Body", "Frame", "Buttons", "Camera", "Screen", "Accent", "Case"};
-    private static final String[] MATERIAL_NAMES = {"Matte", "Glossy", "Metallic", "Glass", "Gradient", "Carbon"};
-    private static final String[] FRAME_NAMES = {"Round", "Flat", "Bold"};
-    private static final String[] CAMERA_NAMES = {"Single", "Dual", "Triple"};
-    private static final String[] ACCENT_NAMES = {"None", "Stripe", "Dots", "Stars", "Logo"};
-    private static final String[] CASE_NAMES = {"None", "Bumper", "Clear"};
-
     private String page = "main";
-    private int tab;
-    private int colorTarget;
-    private boolean dirtyLook;
-    private int sendTimer;
+    private Wallpapers.Target target = Wallpapers.Target.HOME;
     private String nameDraft;
     private final List<Object[]> labels = new ArrayList<>();
 
     // ------------------------------------------------------------------ helpers
-    private static int getColor(PhoneLook l, int i) {
-        return switch (i) {
-            case 0 -> l.bodyColor;
-            case 1 -> l.frameColor;
-            case 2 -> l.buttonColor;
-            case 3 -> l.cameraColor;
-            case 4 -> l.screenColor;
-            case 5 -> l.accentColor;
-            default -> l.caseColor;
-        };
-    }
-
-    private static void setColor(PhoneLook l, int i, int v) {
-        v &= 0xFFFFFF;
-        switch (i) {
-            case 0 -> l.bodyColor = v;
-            case 1 -> l.frameColor = v;
-            case 2 -> l.buttonColor = v;
-            case 3 -> l.cameraColor = v;
-            case 4 -> l.screenColor = v;
-            case 5 -> l.accentColor = v;
-            default -> l.caseColor = v;
-        }
-    }
-
-    private void sendLook(PhoneContext c) {
-        dirtyLook = false;
-        c.send("set_look", Json.obj(Json.GSON.toJson(c.profile().look)));
-    }
-
-    private void touchLook() {
-        dirtyLook = true;
-        sendTimer = 0;
-    }
-
     private void saveSettings(PhoneContext c) {
         c.send("set_settings", Json.obj(Json.GSON.toJson(c.profile().settings)));
     }
 
     private void go(PhoneContext c, String p) {
-        if (dirtyLook) sendLook(c);
+        if (p.equals("customize")) {
+            c.screen.openApp("store", null);
+            return;
+        }
         page = p;
-        tab = 0;
         labels.clear();
         c.rebuild();
     }
@@ -105,7 +55,6 @@ public class SettingsApp implements PhoneApp {
         Theme t = c.theme();
         labels.clear();
         switch (page) {
-            case "customize" -> initCustomize(c, t);
             case "display" -> initDisplay(c, t);
             case "sound" -> initSound(c, t);
             case "device" -> initDevice(c, t);
@@ -118,7 +67,7 @@ public class SettingsApp implements PhoneApp {
     }
 
     private void initMain(PhoneContext c, Theme t) {
-        String[][] items = {{"customize", Lang.t("Appearance"), Lang.t("Colors, material, camera, frame")}, {"display", Lang.t("Display"), Lang.t("Theme & wallpaper")},
+        String[][] items = {{"customize", Lang.t("Appearance"), Lang.t("Store: colors and camera")}, {"display", Lang.t("Display"), Lang.t("Theme & wallpaper")},
                 {"sound", Lang.t("Sound"), Lang.t("Notification tone")},
                 {"device", Lang.t("Device"), Lang.t("Name & number")}, {"language", Lang.t("Language & region"), Lang.t("Language, region, currency")},
                 {"security", Lang.t("Security"), Lang.t("Screen lock")}, {"account", Lang.t("MySmapho account"), Lang.t("Backup & restore")},
@@ -139,84 +88,6 @@ public class SettingsApp implements PhoneApp {
         }));
     }
 
-    private void initCustomize(PhoneContext c, Theme t) {
-        PhoneLook l = c.profile().look;
-        int ty = c.y + 58;
-        String[] tabs = {Lang.t("Color"), Lang.t("Material"), Lang.t("Details")};
-        int tw = (c.w - 8) / 3;
-        for (int i = 0; i < 3; i++) {
-            final int idx = i;
-            c.add(Ui.chip(t, c.x + 4 + i * tw, ty, tw - 2, 14, tabs[i], tab == i, () -> {
-                tab = idx;
-                c.rebuild();
-            }));
-        }
-        int y = ty + 18;
-        int w = c.w - 8, x = c.x + 4;
-        if (tab == 0) {
-            int cw = w / 4;
-            for (int i = 0; i < COLOR_NAMES.length; i++) {
-                final int idx = i;
-                c.add(Ui.chip(t, x + (i % 4) * cw, y + (i / 4) * 14, cw - 2, 12, Lang.t(COLOR_NAMES[i]), colorTarget == i, () -> {
-                    colorTarget = idx;
-                    c.rebuild();
-                }));
-            }
-            y += 30;
-            ColorPicker.build(t, x, y, w, getColor(l, colorTarget), c::add, rgb -> {
-                setColor(l, colorTarget, rgb);
-                touchLook();
-            }, () -> {
-                touchLook();
-                c.rebuild();
-            });
-        } else if (tab == 1) {
-            label(x, y, Lang.t("Material"));
-            y += 10;
-            int cw = w / 3;
-            for (int i = 0; i < 6; i++) {
-                final String m = PhoneLook.MATERIALS.get(i);
-                c.add(Ui.chip(t, x + (i % 3) * cw, y + (i / 3) * 16, cw - 2, 14, Lang.t(MATERIAL_NAMES[i]), l.material.equals(m), () -> {
-                    l.material = m;
-                    touchLook();
-                    c.rebuild();
-                }));
-            }
-            y += 38;
-            label(x, y, Lang.t("Look presets"));
-            y += 10;
-            for (int i = 0; i < 6; i++) {
-                final int idx = i;
-                c.add(Ui.chip(t, x + (i % 3) * cw, y + (i / 3) * 16, cw - 2, 14, Lang.t(PhoneLook.PRESET_NAMES[i]), false, () -> {
-                    c.profile().look = PhoneLook.preset(idx);
-                    sendLook(c);
-                    c.rebuild();
-                }));
-            }
-        } else {
-            y = chips(c, t, x, y, w, Lang.t("Frame shape"), FRAME_NAMES, PhoneLook.FRAMES, l.frameShape, v -> l.frameShape = v);
-            y = chips(c, t, x, y, w, Lang.t("Camera design"), CAMERA_NAMES, PhoneLook.CAMERAS, l.cameraDesign, v -> l.cameraDesign = v);
-            y = chips(c, t, x, y, w, Lang.t("Decorative accent"), ACCENT_NAMES, PhoneLook.ACCENTS, l.accent, v -> l.accent = v);
-            chips(c, t, x, y, w, Lang.t("Case"), CASE_NAMES, PhoneLook.CASES, l.caseStyle, v -> l.caseStyle = v);
-        }
-    }
-
-    private int chips(PhoneContext c, Theme t, int x, int y, int w, String title, String[] names, List<String> values, String cur,
-                      java.util.function.Consumer<String> set) {
-        label(x, y, Lang.t(title));
-        y += 10;
-        int perRow = 3, cw = w / perRow;
-        for (int i = 0; i < names.length; i++) {
-            final String v = values.get(i);
-            c.add(Ui.chip(t, x + (i % perRow) * cw, y + (i / perRow) * 15, cw - 2, 13, Lang.t(names[i]), cur.equals(v), () -> {
-                set.accept(v);
-                touchLook();
-                c.rebuild();
-            }));
-        }
-        return y + ((names.length + perRow - 1) / perRow) * 15 + 4;
-    }
-
     private void initDisplay(PhoneContext c, Theme t) {
         PhoneSettings st = c.profile().settings;
         int x = c.x + 4, w = c.w - 8, y = c.y + 14;
@@ -235,38 +106,34 @@ public class SettingsApp implements PhoneApp {
         y += 24;
         label(x, y, "Wallpaper");
         y += 10;
+        String[] names = {"Home", "Lock", "Both"};
+        int tw = w / 3;
+        for (int i = 0; i < 3; i++) {
+            final Wallpapers.Target v = Wallpapers.Target.values()[i];
+            c.add(Ui.chip(t, x + i * tw, y, tw - 2, 14, Lang.t(names[i]), target == v, () -> {
+                target = v;
+                c.rebuild();
+            }));
+        }
+        y += 18;
         int sw = w / 4;
         for (int i = 0; i < PhoneSettings.WALLPAPERS.length; i++) {
             final int idx = i;
             final int[] cols = PhoneSettings.WALLPAPERS[i];
             c.add(Ui.hit(x + (i % 4) * sw, y + (i / 4) * 24, sw - 3, 21, () -> {
-                st.wallpaper = idx;
-                st.wallpaperPhoto = "";
-                saveSettings(c);
+                Wallpapers.preset(c, target, idx);
                 c.rebuild();
             }, (b, g, hov) -> {
                 g.fillGradient(b.getX(), b.getY(), b.getX() + b.getWidth(), b.getY() + b.getHeight(), Draw.argb(cols[0]), Draw.argb(cols[1]));
-                if (st.wallpaperPhoto.isEmpty() && st.wallpaper == idx) g.outline(b.getX(), b.getY(), b.getWidth(), b.getHeight(), 0xFFFFFFFF);
+                if (hov) g.outline(b.getX(), b.getY(), b.getWidth(), b.getHeight(), 0xFFFFFFFF);
             }));
         }
         y += 52;
-        label(x, y, Lang.t("Photo (from Camera/Gallery)"));
-        y += 10;
-        List<Path> photos = PhotoTextures.list(true);
-        for (int i = 0; i < Math.min(4, photos.size()); i++) {
-            final Path p = photos.get(i);
-            c.add(Ui.hit(x + i * sw, y, sw - 3, 24, () -> {
-                st.wallpaperPhoto = p.getFileName().toString();
-                saveSettings(c);
-                c.rebuild();
-            }, (b, g, hov) -> {
-                Draw.rrect(g, b.getX(), b.getY(), b.getWidth(), b.getHeight(), 2, t.surface2);
-                var tex = PhotoTextures.get(p, 128);
-                if (tex != null) Draw.photo(g, tex.id(), tex.w(), tex.h(), b.getX(), b.getY(), b.getWidth(), b.getHeight(), true);
-                if (st.wallpaperPhoto.equals(p.getFileName().toString())) g.outline(b.getX(), b.getY(), b.getWidth(), b.getHeight(), 0xFFFFFFFF);
-            }));
-        }
-        if (photos.isEmpty()) label(x, y + 4, Lang.t("No photos yet"));
+        c.add(Ui.accent(t, x, y, w, 16, Lang.t("Choose from device"), t.accent, () -> {
+            boolean opened = Images.pick(p -> Wallpapers.image(c, target, p));
+            if (!opened) c.screen.openApp("gallery", null);
+        }));
+        c.add(Ui.button(t, x, y + 19, w, 16, Lang.t("Gallery"), () -> c.screen.openApp("gallery", null)));
     }
 
     private void initSound(PhoneContext c, Theme t) {
@@ -475,9 +342,7 @@ public class SettingsApp implements PhoneApp {
                 Draw.text(g, f, Lang.t("Auto-backup is on."), c.x + 4, c.y + 18, t.dim);
             }
         }
-        if (page.equals("customize")) {
-            PhonePreview.draw(g, c.x + (c.w - 26) / 2, c.y + 4, 26, 50, c.profile().look);
-        } else if (page.equals("battery")) {
+        if (page.equals("battery")) {
             var r = com.smartphonemod.client.DeviceBattery.get();
             float b = r.pct();
             int bw = c.w - 16;
@@ -500,13 +365,6 @@ public class SettingsApp implements PhoneApp {
     }
 
     @Override
-    public void tick(PhoneContext c) {
-        if (dirtyLook && ++sendTimer >= 10) {
-            sendLook(c);
-        }
-    }
-
-    @Override
     public boolean onBack(PhoneContext c) {
         if (!page.equals("main")) {
             go(c, "main");
@@ -515,13 +373,9 @@ public class SettingsApp implements PhoneApp {
         return false;
     }
 
-    @Override
-    public void onClose(PhoneContext c) {
-        if (dirtyLook) sendLook(c);
-    }
 
     @Override
     public void onData(PhoneContext c) {
-        if (!dirtyLook) c.rebuild();
+        c.rebuild();
     }
 }

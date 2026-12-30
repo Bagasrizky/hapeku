@@ -144,7 +144,7 @@ public class SocialApp implements PhoneApp {
         var f = c.font();
         int top = c.y + 20, bottom = c.y + c.h - 24;
         if (tab == 3) {
-            Draw.text(g, f, draft.length() + "/140", c.x + c.w - 8 - f.width(draft.length() + "/140"), top + 48, t.dim);
+            Draw.text(g, f, draft.length() + "/140", c.x + c.w - 8 - com.smartphonemod.client.ui.Draw.width(f, draft.length() + "/140"), top + 48, t.dim);
             return;
         }
         if (tab == 2) {

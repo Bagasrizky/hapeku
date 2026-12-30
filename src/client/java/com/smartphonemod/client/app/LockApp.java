@@ -95,9 +95,9 @@ public class LockApp implements PhoneApp {
         var f = c.font();
         int cx = c.x + c.w / 2;
         String time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
-        Draw.bigText(g, time, cx - Draw.bigWidth(time, 5) / 2, c.y + 12, 5, t.text);
+        Draw.bigText(g, time, cx - Draw.bigWidth(time, 5) / 2, c.y + 12, 5, 0xFFFFFFFF);
         String date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag(Lang.current())));
-        Draw.ctext(g, f, Draw.fit(f, date, c.w - 8), cx, c.y + 46, t.dim);
+        Draw.ctext(g, f, Draw.fit(f, date, c.w - 8), cx, c.y + 46, 0xFFFFFFFF);
         // dua notifikasi terbaru
         int ny = c.y + 58, shown = 0;
         PhoneSettings st = c.profile().settings;
@@ -113,6 +113,6 @@ public class LockApp implements PhoneApp {
             return;
         }
         if (input != null) input.render(c, g);
-        if (st.lockType.equals("swipe")) Draw.ctext(g, f, Lang.t("Swipe to open"), cx, c.y + c.h - 44, t.dim);
+        if (st.lockType.equals("swipe")) Draw.ctext(g, f, Lang.t("Swipe to open"), cx, c.y + c.h - 44, 0xFFFFFFFF);
     }
 }

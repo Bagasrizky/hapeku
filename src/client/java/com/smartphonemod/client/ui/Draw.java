@@ -61,23 +61,32 @@ public final class Draw {
         rrect(g, x, y, s, s, r, color);
     }
 
+    public static int width(Font f, String s) {
+        return f.width(UiFont.comp(s, false));
+    }
+
+    /** Teks dengan bayangan (di atas wallpaper). */
+    public static void shadow(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color) {
+        g.text(f, UiFont.comp(s, false), x, y, color, true);
+    }
+
     public static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color) {
-        g.text(f, s, x, y, color, false);
+        g.text(f, UiFont.comp(s, false), x, y, color, false);
     }
 
     public static void ctext(GuiGraphicsExtractor g, Font f, String s, int cx, int y, int color) {
-        g.text(f, s, cx - f.width(s) / 2, y, color, false);
+        g.text(f, UiFont.comp(s, false), cx - width(f, s) / 2, y, color, false);
     }
 
     public static void rtext(GuiGraphicsExtractor g, Font f, String s, int rx, int y, int color) {
-        g.text(f, s, rx - f.width(s), y, color, false);
+        g.text(f, UiFont.comp(s, false), rx - width(f, s), y, color, false);
     }
 
     public static String fit(Font f, String s, int maxW) {
-        if (f.width(s) <= maxW) return s;
+        if (width(f, s) <= maxW) return s;
         String ell = "..";
         int n = s.length();
-        while (n > 0 && f.width(s.substring(0, n) + ell) > maxW) n--;
+        while (n > 0 && width(f, s.substring(0, n) + ell) > maxW) n--;
         return s.substring(0, n) + ell;
     }
 
@@ -87,15 +96,15 @@ public final class Draw {
             StringBuilder line = new StringBuilder();
             for (String word : para.split(" ", -1)) {
                 String test = line.length() == 0 ? word : line + " " + word;
-                if (f.width(test) <= maxW) {
+                if (width(f, test) <= maxW) {
                     line = new StringBuilder(test);
                     continue;
                 }
                 if (line.length() > 0) out.add(line.toString());
                 line = new StringBuilder();
-                while (f.width(word) > maxW && word.length() > 1) {
+                while (width(f, word) > maxW && word.length() > 1) {
                     int n = word.length();
-                    while (n > 1 && f.width(word.substring(0, n)) > maxW) n--;
+                    while (n > 1 && width(f, word.substring(0, n)) > maxW) n--;
                     out.add(word.substring(0, n));
                     word = word.substring(n);
                 }

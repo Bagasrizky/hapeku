@@ -22,6 +22,8 @@ public class PhoneSettings {
     public int wallpaper = 0;
     /** nama file foto (di folder screenshots) untuk wallpaper; kosong = pakai preset */
     public String wallpaperPhoto = "";
+    public int wallpaperLock = 6;
+    public String wallpaperLockPhoto = "";
     public String tone = "bell";
     public boolean silent = false;
     public String language = "en";
@@ -36,6 +38,10 @@ public class PhoneSettings {
     public String lockType = "swipe";
     public String lockSalt = "";
     public String lockHash = "";
+
+    private static String fileName(String n) {
+        return n == null || n.length() > 80 || n.contains("/") || n.contains("\\") ? "" : n;
+    }
 
     public void sanitize() {
         if (deviceName == null) deviceName = "Smartphone";
@@ -56,6 +62,8 @@ public class PhoneSettings {
         }
         iconColor &= 0xFFFFFF;
         wallpaper = Math.floorMod(wallpaper, WALLPAPERS.length);
-        if (wallpaperPhoto == null || wallpaperPhoto.length() > 80 || wallpaperPhoto.contains("/") || wallpaperPhoto.contains("\\")) wallpaperPhoto = "";
+        wallpaperPhoto = fileName(wallpaperPhoto);
+        wallpaperLock = Math.floorMod(wallpaperLock, WALLPAPERS.length);
+        wallpaperLockPhoto = fileName(wallpaperLockPhoto);
     }
 }

@@ -4,13 +4,12 @@ import com.smartphonemod.client.Lang;
 import com.smartphonemod.client.ClientState;
 import com.smartphonemod.client.PhoneApp;
 import com.smartphonemod.client.PhoneContext;
+import com.smartphonemod.client.Wallpapers;
+import com.smartphonemod.client.compat.Images;
 import com.smartphonemod.client.compat.PhotoTextures;
 import com.smartphonemod.client.ui.Draw;
 import com.smartphonemod.client.ui.Theme;
 import com.smartphonemod.client.ui.Ui;
-import com.smartphonemod.data.Json;
-import com.smartphonemod.data.PhoneSettings;
-import com.google.gson.JsonObject;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.io.IOException;
@@ -23,7 +22,7 @@ public class GalleryApp implements PhoneApp {
     private boolean all;
     private int page;
     private int viewing = -1;
-    private boolean confirm;
+    private boolean confirm, choosing;
     private List<Path> files = List.of();
 
     @Override
@@ -31,7 +30,8 @@ public class GalleryApp implements PhoneApp {
         Theme t = c.theme();
         files = PhotoTextures.list(all);
         if (viewing >= files.size()) viewing = files.size() - 1;
-        if (viewing >= 0) initViewer(c, t);
+        if (viewing >= 0 && choosing) initTargets(c, t);
+        else if (viewing >= 0) initViewer(c, t);
         else initGrid(c, t);
     }
 
@@ -66,6 +66,16 @@ public class GalleryApp implements PhoneApp {
             }));
         }
         int by = c.y + c.h - 18;
+        c.add(Ui.accent(t, c.x + 50, by, c.w - 54, 14, Lang.t("Import"), t.accent, () -> {
+            boolean opened = Images.pick(p -> {
+                Images.keep(p);
+                all = true;
+                c.rebuild();
+            });
+            if (!opened) ClientState.toast(Lang.t("Gallery"), Lang.t("Copy images to the folder mysmapho/import"));
+            all = true;
+            c.rebuild();
+        }));
         c.add(Ui.chip(t, c.x + 4, by, 20, 14, "<", false, () -> {
             page--;
             PhotoTextures.releaseAll();
@@ -78,6 +88,20 @@ public class GalleryApp implements PhoneApp {
         }));
     }
 
+    private void initTargets(PhoneContext c, Theme t) {
+        final Path p = files.get(viewing);
+        int by = c.y + c.h - 18, bw = (c.w - 12) / 3;
+        String[] names = {"Home", "Lock", "Both"};
+        for (int i = 0; i < 3; i++) {
+            final Wallpapers.Target target = Wallpapers.Target.values()[i];
+            c.add(Ui.accent(t, c.x + 4 + i * (bw + 2), by, bw, 14, Lang.t(names[i]), t.accent, () -> {
+                choosing = false;
+                Wallpapers.image(c, target, p);
+                c.rebuild();
+            }));
+        }
+    }
+
     private void initViewer(PhoneContext c, Theme t) {
         final Path p = files.get(viewing);
         int by = c.y + c.h - 18;
@@ -85,11 +109,8 @@ public class GalleryApp implements PhoneApp {
         c.add(Ui.chip(t, c.x + 4, by, bw, 14, "<", false, () -> step(c, -1)));
         c.add(Ui.chip(t, c.x + 6 + bw, by, bw, 14, ">", false, () -> step(c, 1)));
         c.add(Ui.accent(t, c.x + 8 + 2 * bw, by, bw + 8, 14, "Wallpaper", t.accent, () -> {
-            PhoneSettings s = Json.parse(Json.GSON.toJson(c.profile().settings), PhoneSettings.class);
-            s.wallpaperPhoto = p.getFileName().toString();
-            c.profile().settings = s;
-            c.send("set_settings", Json.obj(Json.GSON.toJson(s)));
-            ClientState.toast("Wallpaper", Lang.t("Photo set as wallpaper"));
+            choosing = true;
+            c.rebuild();
         }));
         c.add(Ui.accent(t, c.x + 12 + 3 * bw + 8, by, bw - 8, 14, confirm ? Lang.t("Sure?") : Lang.t("Delete"), 0xFFDC2626, () -> {
             if (!confirm) {
@@ -137,6 +158,7 @@ public class GalleryApp implements PhoneApp {
         if (viewing >= 0) {
             viewing = -1;
             confirm = false;
+            choosing = false;
             PhotoTextures.releaseAll();
             c.rebuild();
             return true;

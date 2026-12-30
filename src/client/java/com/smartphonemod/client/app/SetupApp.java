@@ -4,13 +4,10 @@ import com.google.gson.JsonObject;
 import com.smartphonemod.client.Lang;
 import com.smartphonemod.client.PhoneApp;
 import com.smartphonemod.client.PhoneContext;
-import com.smartphonemod.client.ui.ColorPicker;
 import com.smartphonemod.client.ui.Draw;
-import com.smartphonemod.client.ui.PhonePreview;
 import com.smartphonemod.client.ui.Theme;
 import com.smartphonemod.client.ui.Ui;
 import com.smartphonemod.data.Json;
-import com.smartphonemod.data.PhoneLook;
 import com.smartphonemod.data.PhoneSettings;
 import com.smartphonemod.data.Regions;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,10 +16,10 @@ import net.minecraft.network.chat.Component;
 
 /**
  * Pengaturan awal perangkat baru: bahasa, masuk akun MySmapho (pulihkan data) atau mulai baru,
- * nama, warna, region, buat akun (opsional), selesai.
+ * nama, region, buat akun (opsional), selesai.
  */
 public class SetupApp implements PhoneApp {
-    private static final int STEPS = 7;
+    private static final int STEPS = 6;
     private int step;
     private int scroll;
     private boolean signingIn;
@@ -40,7 +37,6 @@ public class SetupApp implements PhoneApp {
     }
 
     private void sendDraft(PhoneContext c) {
-        c.send("set_look", Json.obj(Json.GSON.toJson(c.profile().look)));
         c.send("set_settings", Json.obj(Json.GSON.toJson(c.profile().settings)));
     }
 
@@ -54,7 +50,6 @@ public class SetupApp implements PhoneApp {
     public void init(PhoneContext c) {
         Theme t = c.theme();
         PhoneSettings st = c.profile().settings;
-        PhoneLook look = c.profile().look;
         if (name == null) name = st.deviceName.equals("Smartphone") ? "My Smapho" : st.deviceName;
         int x = c.x + 6, w = c.w - 12, y = c.y + 34;
         switch (step) {
@@ -92,8 +87,7 @@ public class SetupApp implements PhoneApp {
                 EditBox b = box(c, x, y + 12, w, "Name", name, s -> name = s, 20);
                 c.screen.setFocused(b);
             }
-            case 3 -> ColorPicker.build(t, x, y + 64, w, look.bodyColor, c::add, rgb -> look.bodyColor = rgb & 0xFFFFFF, () -> c.rebuild());
-            case 4 -> {
+            case 3 -> {
                 int rh = 19, visible = (c.h - 34 - 26) / rh;
                 scroll = Math.max(0, Math.min(scroll, Regions.ALL.size() - visible));
                 for (int i = 0; i < visible && scroll + i < Regions.ALL.size(); i++) {
@@ -112,7 +106,7 @@ public class SetupApp implements PhoneApp {
                     c.rebuild();
                 }));
             }
-            case 5 -> {
+            case 4 -> {
                 if (c.profile().account.isEmpty()) {
                     credentials(c, x, y + 8, w);
                     c.add(Ui.accent(t, x, y + 54, w, 18, Lang.t("Create account"), 0xFF16A34A, () -> {
@@ -133,7 +127,7 @@ public class SetupApp implements PhoneApp {
         }));
         boolean last = step == STEPS - 1;
         if (!(step == 1 && signingIn)) {
-            String label = last ? "Start" : (step == 5 && c.profile().account.isEmpty() ? "Skip" : (step == 1 ? "Set up as new" : "Next"));
+            String label = last ? "Start" : (step == 4 && c.profile().account.isEmpty() ? "Skip" : (step == 1 ? "Set up as new" : "Next"));
             c.add(Ui.accent(t, c.x + c.w - 84, by, 80, 18, Lang.t(label), last ? 0xFF16A34A : t.accent, () -> {
                 if (step == 2) {
                     st.deviceName = name;
@@ -163,7 +157,7 @@ public class SetupApp implements PhoneApp {
         Theme t = c.theme();
         var f = c.font();
         PhoneSettings st = c.profile().settings;
-        String[] titles = {"Welcome! Choose your language", "MySmapho account", "Name your device", "Pick a color", "Where are you?", "Back up with an account", "All set!"};
+        String[] titles = {"Welcome! Choose your language", "MySmapho account", "Name your device", "Where are you?", "Back up with an account", "All set!"};
         int cx = c.x + c.w / 2;
         for (int i = 0; i < STEPS; i++) g.fill(cx - 35 + i * 10, c.y + 6, cx - 35 + i * 10 + 6, c.y + 9, i <= step ? t.accent : t.surface2);
         int y = c.y + 14;
@@ -179,12 +173,11 @@ public class SetupApp implements PhoneApp {
                 for (int i = 0; i < lines.length; i++) Draw.ctext(g, f, Draw.fit(f, lines[i], c.w - 8), cx, c.y + (signingIn ? 26 : 70) + i * 10, t.dim);
             }
             case 2 -> Draw.text(g, f, Lang.t("You can change this later in Settings."), c.x + 6, c.y + 68, t.dim);
-            case 3 -> PhonePreview.draw(g, cx - 14, c.y + 32, 28, 52, c.profile().look);
-            case 5 -> {
+            case 4 -> {
                 if (!c.profile().account.isEmpty()) Draw.ctext(g, f, Lang.t("Signed in as ") + c.profile().account, cx, c.y + 60, 0xFF22C55E);
                 else Draw.ctext(g, f, Lang.t("Optional: restore this phone anytime."), cx, c.y + 30, t.dim);
             }
-            case 6 -> {
+            case 5 -> {
                 Regions.Region r = Regions.find(st.region);
                 String[] lines = {Lang.t("Name: ") + st.deviceName, Lang.t("Region: ") + r.name(), Lang.t("Currency: ") + r.currency(),
                         Lang.t("Language: ") + Lang.AVAILABLE.stream().filter(l -> l[0].equals(st.language)).findFirst().orElse(Lang.AVAILABLE.get(0))[1]};

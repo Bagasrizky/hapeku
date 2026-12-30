@@ -51,7 +51,7 @@ public class HomeApp implements PhoneApp {
                 if (sel || (hov && edit)) Draw.rrect(g, ix - 3, iy - 3, size + 6, size + 6, 8, 0x55FFFFFF);
                 AppIcons.draw(g, id, ix, iy, size, st);
                 String name = Draw.fit(f, Lang.t(AppIcons.NAMES.get(id)), cw - 1);
-                g.text(f, name, cx + (cw - f.width(name)) / 2, iy + size + 3, 0xFFFFFFFF, true);
+                Draw.shadow(g, f, name, cx + (cw - Draw.width(f, name)) / 2, iy + size + 3, 0xFFFFFFFF);
                 int badge = id.equals("messages") ? c.profile().unreadMessages() : (id.equals("phone") ? c.profile().missedCalls() : 0);
                 if (badge > 0) {
                     Draw.rrect(g, ix + size - 6, iy - 3, 10, 10, 5, 0xFFEF4444);
@@ -105,6 +105,6 @@ public class HomeApp implements PhoneApp {
         Draw.bigText(g, time, x + 1, c.y + 7, sc, 0x66000000);
         Draw.bigText(g, time, x, c.y + 6, sc, 0xFFFFFFFF);
         String date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag(Lang.current())));
-        g.text(c.font(), Draw.fit(c.font(), date, c.w - 6), c.x + (c.w - Math.min(c.w - 6, c.font().width(date))) / 2, c.y + 29, 0xFFFFFFFF, true);
+        Draw.shadow(g, c.font(), Draw.fit(c.font(), date, c.w - 6), c.x + (c.w - Math.min(c.w - 6, Draw.width(c.font(), date))) / 2, c.y + 29, 0xFFFFFFFF);
     }
 }

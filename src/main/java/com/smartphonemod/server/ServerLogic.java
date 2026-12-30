@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import com.smartphonemod.SmartphoneMod;
 import com.smartphonemod.data.Apps;
 import com.smartphonemod.data.Json;
-import com.smartphonemod.data.PhoneLook;
 import com.smartphonemod.data.PhoneProfile;
 import com.smartphonemod.data.PhoneSettings;
 import com.smartphonemod.net.ActionPayload;
@@ -105,6 +104,7 @@ public final class ServerLogic {
         if (ticks % 4 == 0) {
             for (ServerPlayer p : s.getPlayerList().getPlayers()) FlashlightLogic.tick(p, PhoneStore.get(p.getUUID(), null));
         }
+        if (ticks % 4 == 0) FlashlightLogic.tickDropped(s);
         if (ticks % 40 == 0) {
             for (ServerPlayer p : s.getPlayerList().getPlayers()) {
                 PhoneProfile me = PhoneStore.get(p.getUUID(), null);
@@ -229,18 +229,8 @@ public final class ServerLogic {
                 BankLogic.push(p, me);
                 Net.event(p, "rates", ExchangeRates.json());
             }
-            case "set_look" -> {
-                try {
-                    PhoneLook l = Json.GSON.fromJson(d, PhoneLook.class);
-                    if (l == null) return;
-                    l.sanitize();
-                    me.look = l;
-                    PhoneStore.markDirty(me);
-                    LookApplier.apply(p, me);
-                    Net.event(p, "look", Json.GSON.toJson(l));
-                } catch (Exception ignored) {
-                }
-            }
+            case "shop_buy" -> ShopLogic.buy(p, me, d);
+            case "shop_apply" -> ShopLogic.apply(p, me, d);
             case "set_settings" -> {
                 try {
                     PhoneSettings s = Json.GSON.fromJson(d, PhoneSettings.class);
@@ -374,6 +364,7 @@ public final class ServerLogic {
         n.name = me.name;
         n.number = me.number;
         n.bank = me.bank;
+        n.owned = me.owned;
         n.battery = me.battery;
         n.normalize();
         PhoneStore.replace(p.getUUID(), n);

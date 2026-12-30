@@ -101,7 +101,7 @@ public class ChatApp implements PhoneApp {
             if (y + h < top || y > bottom) continue;
             boolean mine = msgs.get(i)[0].equals("me");
             int bw = 0;
-            for (String s : w) bw = Math.max(bw, f.width(s));
+            for (String s : w) bw = Math.max(bw, com.smartphonemod.client.ui.Draw.width(f, s));
             bw += 10;
             int bx = mine ? c.x + c.w - bw - 6 : c.x + 6;
             Draw.rrect(g, bx, y, bw, h, 7, mine ? 0xFF10B981 : t.surface2);

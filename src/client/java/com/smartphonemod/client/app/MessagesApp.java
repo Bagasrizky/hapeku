@@ -41,7 +41,7 @@ public class MessagesApp implements PhoneApp {
     private static void avatar(GuiGraphicsExtractor g, net.minecraft.client.gui.Font f, String uuid, String name, int x, int y, int s) {
         Draw.rrect(g, x, y, s, s, s / 2, avatarColor(uuid));
         String ch = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
-        g.text(f, ch, x + (s - f.width(ch)) / 2, y + (s - 8) / 2, 0xFFFFFFFF, false);
+        g.text(f, ch, x + (s - com.smartphonemod.client.ui.Draw.width(f, ch)) / 2, y + (s - 8) / 2, 0xFFFFFFFF, false);
     }
 
     private void openChatWith(PhoneContext c, String uuid) {
@@ -229,7 +229,7 @@ public class MessagesApp implements PhoneApp {
             boolean mine = m.from.equals(c.profile().uuid);
             if (y + h >= top && y <= bottom) {
                 int bw = 0;
-                for (String s : w) bw = Math.max(bw, f.width(s));
+                for (String s : w) bw = Math.max(bw, com.smartphonemod.client.ui.Draw.width(f, s));
                 bw += 10;
                 int bx = mine ? c.x + c.w - bw - 6 : c.x + 6;
                 int col = mine ? t.accent : t.surface2;

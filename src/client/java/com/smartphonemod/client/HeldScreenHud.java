@@ -22,7 +22,7 @@ import java.util.List;
  *
  * Minecraft tidak memungkinkan menggambar GUI hidup di permukaan model item tanpa mixin, jadi layar digambar sebagai
  * HUD tepat di atas layar model. Posisinya DIHITUNG dari transform model (TX/TY/TZ/S di bawah, harus sama dengan
- * "firstperson_lefthand" di tools/generate_assets.py) memakai proyeksi kamera, jadi menempel di model.
+ * "firstperson_lefthand" di tools/build_assets.py) memakai proyeksi kamera, jadi menempel di model.
  * Hanya tampilan; tekan R untuk mode kursor. Jika FOV game bukan 70, ubah FOV di bawah.
  */
 public final class HeldScreenHud {
@@ -41,8 +41,8 @@ public final class HeldScreenHud {
     private static int[] screenRect(int sw, int sh) {
         double f = 0.5 / Math.tan(Math.toRadians(FOV / 2));            // satuan: tinggi layar
         double cx = -0.56 - TX / 16.0, cy = -0.52 + TY / 16.0, cz = -0.72 + TZ / 16.0;   // pusat model di ruang kamera
-        double d = -(cz + 0.65 * S / 16.0);                            // permukaan layar sedikit lebih dekat dari pusat
-        double hw = 3.6 * S / 16.0, hh = 7.1 * S / 16.0;               // setengah lebar/tinggi layar pada model
+        double d = -(cz + 1.0 * S / 16.0);                            // permukaan layar sedikit lebih dekat dari pusat
+        double hw = 4.0 * S / 16.0, hh = 7.0 * S / 16.0;               // setengah lebar/tinggi layar pada model
         return new int[]{
                 (int) Math.round(sw / 2.0 + f * sh * (cx - hw) / d), (int) Math.round(sh / 2.0 - f * sh * (cy + hh) / d),
                 (int) Math.round(sw / 2.0 + f * sh * (cx + hw) / d), (int) Math.round(sh / 2.0 - f * sh * (cy - hh) / d)};
@@ -74,8 +74,7 @@ public final class HeldScreenHud {
             drawCall(g, f, call, x, y, w, h);
             return;
         }
-        int[] wp = PhoneSettings.WALLPAPERS[st.wallpaper];
-        g.fillGradient(x, y, x + w, y + h, Draw.argb(wp[0]), Draw.argb(wp[1]));
+        Wallpapers.draw(g, false, x, y, w, h);
         Draw.text(g, f, LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")), x + 4, y + 3, 0xFFFFFFFF);
         Draw.rtext(g, f, DeviceBattery.label(), x + w - 4, y + 3, pr.battery < 20 ? 0xFFEF4444 : 0xFFFFFFFF);
         int cols = 4, cell = w / cols, icon = Math.max(8, Math.min(16, cell - 4));

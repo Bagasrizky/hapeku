@@ -64,6 +64,8 @@ public class PhoneProfile {
     public int number;
     public float battery = 100f;
     public PhoneLook look = new PhoneLook();
+    /** Barang toko yang dibeli ("color:silver"); dikelola server seperti saldo. */
+    public List<String> owned = new ArrayList<>();
     public PhoneSettings settings = new PhoneSettings();
     public List<String> layout = new ArrayList<>();
     public List<Contact> contacts = new ArrayList<>();
@@ -77,9 +79,14 @@ public class PhoneProfile {
     /** Nama akun MySmapho yang sedang masuk (kosong = tidak masuk). */
     public String account = "";
 
+    public boolean owns(Shop.Item i) {
+        return i != null && (i.usd() == 0 || owned.contains(i.key()));
+    }
+
     /** Memperbaiki data yang rusak/kurang setelah dimuat. */
     public void normalize() {
         if (look == null) look = new PhoneLook();
+        if (owned == null) owned = new ArrayList<>();
         if (settings == null) settings = new PhoneSettings();
         if (layout == null) layout = new ArrayList<>();
         if (contacts == null) contacts = new ArrayList<>();
@@ -93,6 +100,8 @@ public class PhoneProfile {
         if (bank.tx == null) bank.tx = new ArrayList<>();
         if (!Regions.CURRENCIES.containsKey(bank.currency)) bank.currency = "USD";
         look.sanitize();
+        if (!owns(Shop.find("color", look.color))) look.color = "graphite";
+        if (!owns(Shop.find("camera", look.camera))) look.camera = "triple";
         settings.sanitize();
         battery = Math.max(0f, Math.min(100f, battery));
         fixLayout(layout);

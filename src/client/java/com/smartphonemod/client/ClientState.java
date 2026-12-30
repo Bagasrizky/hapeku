@@ -7,7 +7,6 @@ import com.smartphonemod.client.app.ChatApp;
 import com.smartphonemod.client.app.MessagesApp;
 import com.smartphonemod.client.compat.SoundCompat;
 import com.smartphonemod.data.Json;
-import com.smartphonemod.data.PhoneLook;
 import com.smartphonemod.data.PhoneProfile;
 import com.smartphonemod.data.PhoneSettings;
 import com.smartphonemod.net.ActionPayload;
@@ -95,13 +94,6 @@ public final class ClientState {
     public static void applyEvent(String type, String json) {
         try {
             switch (type) {
-                case "look" -> {
-                    PhoneLook l = Json.parse(json, PhoneLook.class);
-                    if (l != null) {
-                        l.sanitize();
-                        profile.look = l;
-                    }
-                }
                 case "settings" -> {
                     PhoneSettings s = Json.parse(json, PhoneSettings.class);
                     if (s != null) {
