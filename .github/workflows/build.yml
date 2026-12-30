@@ -23,44 +23,10 @@ jobs:
         with:
           gradle-version: '9.5.1'
 
-      - name: Extract source
-        run: |
-          mkdir -p source
-          unzip -q "*.zip" -d source
-          echo "=== Extracted structure ==="
-          find source -maxdepth 4 -type d
-          echo "=== Looking for build.gradle ==="
-          find source -name "build.gradle" -type f
-
-      - name: Patch Options hide field (CI only)
-        run: |
-          # Minecraft 26.2: Options.hideGui / hudHidden tidak ada.
-          # Ganti SEMUA baris yang memakai field itu jadi no-op yang valid.
-          find source -name "*.java" -type f -print0 | xargs -0 sed -i \
-            -e 's/mc\.player == null || mc\.options\.hideGui ||/mc.player == null || false ||/g' \
-            -e 's/mc\.player == null || mc\.options\.hudHidden ||/mc.player == null || false ||/g' \
-            -e 's/prevHide = mc\.options\.hideGui;/prevHide = false;/g' \
-            -e 's/prevHide = mc\.options\.hudHidden;/prevHide = false;/g' \
-            -e 's/mc\.options\.hideGui = true;/\/\* hide hud stubbed \*\//g' \
-            -e 's/mc\.options\.hudHidden = true;/\/\* hide hud stubbed \*\//g' \
-            -e 's/Minecraft\.getInstance()\.options\.hideGui = prevHide;/\/\* restore hud stubbed \*\//g' \
-            -e 's/Minecraft\.getInstance()\.options\.hudHidden = prevHide;/\/\* restore hud stubbed \*\//g' \
-            -e 's/mc\.options\.hideGui = prevHide;/\/\* restore hud stubbed \*\//g' \
-            -e 's/mc\.options\.hudHidden = prevHide;/\/\* restore hud stubbed \*\//g'
-          echo "=== After stub ==="
-          grep -rn "hideGui\|hudHidden\|hide hud stubbed\|prevHide = false\|false ||" source --include="*.java" || true
-
       - name: Build
         run: |
-          PROJECT_DIR=$(find source -name "build.gradle" -type f | head -1 | xargs dirname)
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: No build.gradle found after extract"
-            exit 1
-          fi
-          echo "Building in: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
+          set -o pipefail
           gradle build --no-daemon --stacktrace 2>&1 | tee /tmp/gradle-build.log
-          exit ${PIPESTATUS[0]}
 
       - name: Upload build log on failure
         if: failure()
@@ -75,5 +41,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MySmartPhone
-          path: source/**/build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
           if-no-files-found: error

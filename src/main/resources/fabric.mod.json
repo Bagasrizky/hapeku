@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "smartphone_mod",
+  "version": "${version}",
+  "name": "MySmapho",
+  "description": "MySmapho: interactive smartphone with apps, messaging, bank, voice calls and a customizable 3D model.",
+  "authors": ["Smartphone Mod"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.smartphonemod.SmartphoneMod"],
+    "client": ["com.smartphonemod.client.SmartphoneClient"],
+    "voicechat": ["com.smartphonemod.voice.PhoneVoicechatPlugin"]
+  },
+  "depends": {
+    "minecraft": "${minecraft_range}",
+    "java": ">=25",
+    "fabricloader": ">=0.19.1",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "voicechat": "*"
+  }
+}
