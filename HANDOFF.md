@@ -104,9 +104,7 @@ bukan lampu sorot sejati.
 Isinya sama seperti terakhir dipakai: checkout, ekstrak ZIP root, setup-java 25, setup-gradle 9.5.1, `gradle build --stacktrace` di `smartphone-mod`,
 upload `smartphone-mod/build/libs/*.jar` (kecuali `-sources`).
 
-## 10. Status tahap 1 (30 Des 2026), belum pernah di-build
-SELESAI: hapus Trinkets/Power Cell/smartphone_held/keybind stow/Battery saver/drain; baterai perangkat asli (client/DeviceBattery.java);
-R memindahkan HP asli ke offhand; ikon dari sheet; hapus halaman App icons; versi 0.6.0.
-BELUM: model bbmodel + varian warna/kamera + toko (bagian 6 "Toko"), transform & overlay HeldScreenHud baru, font Inter,
-wallpaper lock/home + Gallery, senter terarah.
-CATATAN: build_assets.py juga membuat model & items/smartphone.json; jalankan utuh hanya bersamaan dengan kode toko.
+## 10. Status 0.6.0 (30 Des 2026)
+Bagian 6 sudah ditulis seluruhnya di branch `mysmapho-0.6.0`; build GitHub Actions lolos. Belum diuji di dalam game.
+Sumber kini ada langsung di root repo (tanpa ZIP). Yang perlu dicek di game: posisi overlay layar di model, transform tangan,
+ukuran font, pratinjau toko, dialog berkas, dan senter.
